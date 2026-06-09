@@ -1,0 +1,151 @@
+{% extends "shopper/base.html" %}
+{% block title %}{{ campaign.name }}{% endblock %}
+
+{% block body %}
+
+{% if state == 'live' %}
+
+  {% if already_enrolled and enrollment %}
+  <!-- ── Already enrolled: show confirmation + offers ── -->
+  <div class="card">
+    <div class="card-body">
+      <div class="success-icon">🎉</div>
+      <div class="success-title">You're enrolled!</div>
+      <div class="success-sub">Welcome, {{ enrollment.display_identity }}</div>
+
+      <h2>Your offers</h2>
+      {% for co in campaign_offers %}
+      {% with o=co.offer %}
+      <div class="offer-item">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div class="offer-name">{{ o.name }}</div>
+          <span class="chip">{{ o.get_offer_type_display }}</span>
+        </div>
+        <div class="offer-detail">
+          {% if o.offer_type == "product_percentage_discount" %}
+            {% if o.discount_value %}{{ o.discount_value }}% off{% if o.applies_to %} {{ o.applies_to }}{% endif %}{% endif %}
+            {% if o.cap_value %} · max discount {{ o.cap_value }}{% endif %}
+          {% elif o.offer_type == "cart_fixed_discount" %}
+            {% if o.discount_value %}{{ o.discount_value }} off your cart{% endif %}
+            {% if o.min_order_value %} · min spend {{ o.min_order_value }}{% endif %}
+          {% elif o.offer_type == "sticker_earn" %}
+            Earn stickers{% if o.discount_value %} — {{ o.discount_value }} sticker(s) per amount spent{% endif %}
+          {% endif %}
+          {% if o.description %}<br>{{ o.description }}{% endif %}
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+
+  {% else %}
+  <!-- ── Live: enrollment form ── -->
+  <div class="card">
+    <div class="card-body">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+        <h1>{{ campaign.name }}</h1>
+        <span class="badge badge-live">Live</span>
+      </div>
+      {% if campaign.description %}
+      <p class="sub" style="margin-bottom:20px;">{{ campaign.description }}</p>
+      {% endif %}
+
+      <h2>What you'll get</h2>
+      {% for co in campaign_offers %}
+      {% with o=co.offer %}
+      <div class="offer-item">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div class="offer-name">{{ o.name }}</div>
+          <span class="chip">{{ o.get_offer_type_display }}</span>
+        </div>
+        <div class="offer-detail">
+          {% if o.offer_type == "product_percentage_discount" %}
+            {% if o.discount_value %}{{ o.discount_value }}% off{% if o.applies_to %} {{ o.applies_to }}{% endif %}{% endif %}
+          {% elif o.offer_type == "cart_fixed_discount" %}
+            {% if o.discount_value %}{{ o.discount_value }} off your cart{% endif %}
+            {% if o.min_order_value %} · min spend {{ o.min_order_value }}{% endif %}
+          {% elif o.offer_type == "sticker_earn" %}
+            Earn stickers{% if o.discount_value %} · {{ o.discount_value }} per amount spent{% endif %}
+          {% endif %}
+          {% if o.description %}<br>{{ o.description }}{% endif %}
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <h2>Claim your offer</h2>
+      <p class="sub" style="margin-bottom:20px;">Enter your email or phone number to enroll.</p>
+
+      {% if form.non_field_errors %}
+      <div class="form-error">
+        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+      </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="enroll-field">
+          <label for="{{ form.email.id_for_label }}">Email address</label>
+          {{ form.email }}
+          {% if form.email.errors %}
+          <span class="error-msg">{{ form.email.errors.0 }}</span>
+          {% endif %}
+        </div>
+        <div style="text-align:center; font-size:13px; color:var(--muted); margin-bottom:14px;">— or —</div>
+        <div class="enroll-field">
+          <label for="{{ form.phone_number.id_for_label }}">Phone number</label>
+          {{ form.phone_number }}
+          {% if form.phone_number.errors %}
+          <span class="error-msg">{{ form.phone_number.errors.0 }}</span>
+          {% endif %}
+        </div>
+        <button type="submit" class="btn-enroll">Enroll now →</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+{% elif state == 'ended' %}
+<!-- ── Ended ── -->
+<div class="card">
+  <div class="card-body">
+    <div class="state-box">
+      <div class="state-icon">🔒</div>
+      <div class="state-title">This campaign has ended</div>
+      <p class="state-desc">Enrollment is now closed. The offer window for <strong>{{ campaign.name }}</strong> has passed.</p>
+    </div>
+  </div>
+</div>
+
+{% elif state == 'scheduled' %}
+<!-- ── Scheduled ── -->
+<div class="card">
+  <div class="card-body">
+    <div class="state-box">
+      <div class="state-icon">🗓</div>
+      <div class="state-title">Coming soon</div>
+      <p class="state-desc"><strong>{{ campaign.name }}</strong> is scheduled and not yet open for enrollment.</p>
+      <p class="state-desc" style="margin-top:8px;">Opens {{ campaign.start_at|date:"M j, Y" }}.</p>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- ── Draft or anything else ── -->
+<div class="card">
+  <div class="card-body">
+    <div class="state-box">
+      <div class="state-icon">🔧</div>
+      <div class="state-title">Not available yet</div>
+      <p class="state-desc">This campaign isn't open for enrollment right now.</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

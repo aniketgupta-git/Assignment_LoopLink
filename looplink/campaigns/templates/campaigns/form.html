@@ -1,0 +1,101 @@
+{% extends "campaigns/base.html" %}
+{% block title %}{{ title }} — Campaigns{% endblock %}
+{% block nav_campaigns %}active{% endblock %}
+
+{% block body %}
+<div class="page-sm">
+
+  <div class="breadcrumb">
+    <a href="{% url 'campaigns:list' %}">Campaigns</a>
+    {% if campaign %}
+    <span>›</span>
+    <a href="{% url 'campaigns:detail' campaign.pk %}">{{ campaign.name }}</a>
+    {% endif %}
+    <span>›</span>
+    <span>{{ title }}</span>
+  </div>
+
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}
+    <li class="message message-{{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="page-header">
+    <div>
+      <h1>{{ title }}</h1>
+      {% if not campaign %}
+      <p class="sub">Campaigns start in draft — attach offers before publishing.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-stack">
+
+          <!-- Name -->
+          <div class="field">
+            <label for="{{ form.name.id_for_label }}">Campaign name</label>
+            {{ form.name }}
+            {% if form.name.errors %}
+            <span class="error">{{ form.name.errors.0 }}</span>
+            {% endif %}
+          </div>
+
+          <!-- Description -->
+          <div class="field">
+            <label for="{{ form.description.id_for_label }}">Description <span style="color:var(--faint);font-weight:400;">(optional)</span></label>
+            {{ form.description }}
+            {% if form.description.errors %}
+            <span class="error">{{ form.description.errors.0 }}</span>
+            {% endif %}
+          </div>
+
+          <!-- Window -->
+          <div>
+            <div class="section-label">Campaign window (UTC)</div>
+            <div class="form-row">
+              <div class="field">
+                <label for="{{ form.start_at.id_for_label }}">Starts at</label>
+                {{ form.start_at }}
+                {% if form.start_at.errors %}
+                <span class="error">{{ form.start_at.errors.0 }}</span>
+                {% endif %}
+              </div>
+              <div class="field">
+                <label for="{{ form.end_at.id_for_label }}">Ends at</label>
+                {{ form.end_at }}
+                {% if form.end_at.errors %}
+                <span class="error">{{ form.end_at.errors.0 }}</span>
+                {% endif %}
+              </div>
+            </div>
+            {% if form.non_field_errors %}
+            <span class="error" style="margin-top:6px; display:block;">{{ form.non_field_errors.0 }}</span>
+            {% endif %}
+          </div>
+
+          <!-- Footer -->
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary">
+              {% if campaign %}Save changes{% else %}Create campaign{% endif %}
+            </button>
+            {% if campaign %}
+            <a href="{% url 'campaigns:detail' campaign.pk %}" class="btn btn-secondary">Cancel</a>
+            {% else %}
+            <a href="{% url 'campaigns:list' %}" class="btn btn-secondary">Cancel</a>
+            {% endif %}
+          </div>
+
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

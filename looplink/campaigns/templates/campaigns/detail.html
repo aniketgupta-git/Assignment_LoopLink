@@ -1,0 +1,250 @@
+{% extends "campaigns/base.html" %}
+{% block title %}{{ campaign.name }} — Campaigns{% endblock %}
+{% block nav_campaigns %}active{% endblock %}
+
+{% block body %}
+<div class="page">
+
+  <div class="breadcrumb">
+    <a href="{% url 'campaigns:list' %}">Campaigns</a>
+    <span>›</span>
+    <span>{{ campaign.name }}</span>
+  </div>
+
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}
+    <li class="message message-{{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <!-- Page header -->
+  <div class="page-header">
+    <div>
+      <h1>{{ campaign.name }}</h1>
+      {% if campaign.description %}
+      <p class="sub">{{ campaign.description }}</p>
+      {% endif %}
+    </div>
+    <div class="header-actions">
+      {% if campaign.is_editable %}
+      <a href="{% url 'campaigns:edit' campaign.pk %}" class="btn btn-secondary">Edit</a>
+      {% endif %}
+
+      {% if campaign.status == 'draft' %}
+        <form method="post" action="{% url 'campaigns:schedule' campaign.pk %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary"
+                  onclick="return confirm('Schedule this campaign?')">Schedule</button>
+        </form>
+        <form method="post" action="{% url 'campaigns:launch' campaign.pk %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary"
+                  onclick="return confirm('Launch this campaign now? Enrollment opens immediately.')">Launch now</button>
+        </form>
+      {% elif campaign.status == 'scheduled' %}
+        <form method="post" action="{% url 'campaigns:launch' campaign.pk %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary"
+                  onclick="return confirm('Launch this campaign now? Enrollment opens immediately.')">Launch now</button>
+        </form>
+      {% elif campaign.status == 'live' %}
+        <form method="post" action="{% url 'campaigns:end' campaign.pk %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger"
+                  onclick="return confirm('End this campaign? Enrollment will close.')">End campaign</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Status pipeline -->
+  <div class="pipeline" style="margin-bottom:24px;">
+    {% with s=campaign.status %}
+    {% for step, label in campaign.Status.choices %}
+    {% if not forloop.first %}
+    <div class="pipeline-arrow">›</div>
+    {% endif %}
+    <div class="pipeline-step
+      {% if step == s %}active
+      {% elif s == 'ended' or s == 'live' and step == 'draft' or s == 'live' and step == 'scheduled' or s == 'scheduled' and step == 'draft' %}done
+      {% endif %}">
+      <div class="pipeline-dot"></div>
+      {{ label }}
+    </div>
+    {% endfor %}
+    {% endwith %}
+  </div>
+
+  <div class="detail-grid">
+
+    <!-- LEFT: offers list + attach form -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+      <!-- Attached offers -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Attached offers</h2>
+          {% with count=campaign_offers|length %}
+          <span style="font-size:12px; color:var(--muted);">{{ count }} offer{{ count|pluralize }}</span>
+          {% endwith %}
+        </div>
+
+        {% if campaign_offers %}
+        <div class="card-body-tight">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Offer</th>
+                <th>Type</th>
+                <th>Applies to</th>
+                <th>Parameters</th>
+                {% if campaign.is_editable %}<th></th>{% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for co in campaign_offers %}
+              {% with o=co.offer %}
+              <tr>
+                <td class="td-muted" style="width:32px;">{{ forloop.counter }}</td>
+                <td style="font-weight:500;">{{ o.name }}</td>
+                <td><span class="chip">{{ o.get_offer_type_display }}</span></td>
+                <td class="td-muted">{{ o.applies_to|default:"—" }}</td>
+                <td class="td-muted" style="font-size:12px;">
+                  {% if o.offer_type == "product_percentage_discount" %}
+                    {% if o.discount_value %}{{ o.discount_value }}% off{% endif %}
+                    {% if o.applies_to %} on {{ o.applies_to }}{% endif %}
+                    {% if o.cap_value %} · cap {{ o.cap_value }}{% endif %}
+                  {% elif o.offer_type == "cart_fixed_discount" %}
+                    {% if o.discount_value %}{{ o.discount_value }} off cart{% endif %}
+                    {% if o.min_order_value %} · min {{ o.min_order_value }}{% endif %}
+                  {% elif o.offer_type == "sticker_earn" %}
+                    Earn stickers{% if o.discount_value %} · {{ o.discount_value }} per amount spent{% endif %}
+                  {% endif %}
+                  {% if o.usage_limit %} · {{ o.usage_limit }} uses{% endif %}
+                </td>
+                {% if campaign.is_editable %}
+                <td>
+                  <form method="post"
+                        action="{% url 'campaigns:detach_offer' campaign.pk co.pk %}"
+                        style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost btn-sm"
+                            style="color:var(--danger);"
+                            onclick="return confirm('Remove this offer?')">Remove</button>
+                  </form>
+                </td>
+                {% endif %}
+              </tr>
+              {% endwith %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% else %}
+        <div class="empty">
+          <div class="empty-icon">◈</div>
+          <h3>No offers attached</h3>
+          <p>Attach offers from the library below, or create a new one.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Attach offer form (draft only) -->
+      {% if campaign.is_editable %}
+      <div class="card">
+        <div class="card-header">
+          <h2>Attach an offer</h2>
+          <a href="{% url 'campaigns:offer_create' %}?next={% url 'campaigns:detail' campaign.pk %}"
+             class="btn btn-secondary btn-sm">New offer</a>
+        </div>
+        <div class="card-body">
+          <form method="post" action="{% url 'campaigns:attach_offer' campaign.pk %}">
+            {% csrf_token %}
+            <div style="display:flex; gap:10px; align-items:flex-end;">
+              <div class="field" style="flex:1;">
+                <label for="{{ attach_form.offer.id_for_label }}">Select offer</label>
+                {{ attach_form.offer }}
+              </div>
+              <button type="submit" class="btn btn-primary">Attach</button>
+            </div>
+            {% if attach_form.offer.errors %}
+            <p class="error" style="margin-top:6px;">{{ attach_form.offer.errors.0 }}</p>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+    </div><!-- /left -->
+
+    <!-- RIGHT: campaign meta + share -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+
+      <div class="card">
+        <div class="card-header"><h2>Details</h2></div>
+        <div class="card-body">
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Status</span>
+              <span class="kv-value">
+                <span class="badge badge-{{ campaign.status }}">{{ campaign.get_status_display }}</span>
+              </span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Starts</span>
+              <span class="kv-value">{{ campaign.start_at|date:"M j, Y · H:i" }} UTC</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Ends</span>
+              <span class="kv-value">{{ campaign.end_at|date:"M j, Y · H:i" }} UTC</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Enrollments</span>
+              <span class="kv-value">{{ campaign.enrollments.count }}</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">ID</span>
+              <span class="kv-value td-mono" style="font-size:11px; color:var(--faint);">
+                {{ campaign.pk }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Distribution section — only when live -->
+      {% if share_url %}
+      <div class="card">
+        <div class="card-header"><h2>Distribution Link</h2></div>
+        <div class="card-body" style="display:flex; flex-direction:column; gap:16px; align-items:center;">
+          <div style="width:100%;">
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <input id="share-url" type="text" value="{{ share_url }}" readonly
+                     style="flex:1; font-size:11px; font-family:monospace; background:var(--bg);">
+              <button type="button" class="btn btn-secondary btn-sm"
+                      onclick="navigator.clipboard.writeText(document.getElementById('share-url').value).then(()=>this.textContent='Copied!')">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Status rules callout -->
+      <div style="padding:12px 14px; background:var(--warn-bg); border:1px solid var(--warn-bd);
+                  border-radius:var(--radius); font-size:12px; color:var(--warn); line-height:1.6;">
+        <strong>Status is forward-only.</strong> Once a campaign moves past draft it cannot be edited or reversed.
+        {% if campaign.status == 'draft' %}
+        A campaign needs at least one offer and a valid time window before it can be launched.
+        {% endif %}
+      </div>
+
+    </div><!-- /right -->
+
+  </div><!-- /detail-grid -->
+
+</div>
+{% endblock %}

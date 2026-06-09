@@ -1,0 +1,91 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Campaigns{% endblock %}
+{% block nav_campaigns %}active{% endblock %}
+
+{% block body %}
+<div class="page">
+
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}
+    <li class="message message-{{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="page-header">
+    <div>
+      <h1>Campaigns</h1>
+      <p class="sub">Create and manage promotional campaigns.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{% url 'campaigns:create' %}" class="btn btn-primary">New campaign</a>
+    </div>
+  </div>
+
+  <div class="card">
+    {% if campaigns %}
+    <div class="card-body-tight">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Status</th>
+            <th>Window</th>
+            <th>Offers</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for campaign in campaigns %}
+          <tr>
+            <td>
+              <a href="{% url 'campaigns:detail' campaign.pk %}"
+                 style="font-weight:500; color: var(--text); text-decoration:none;">
+                {{ campaign.name }}
+              </a>
+              {% if campaign.description %}
+              <div class="td-muted" style="font-size:12px; margin-top:2px;">
+                {{ campaign.description|truncatechars:60 }}
+              </div>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge badge-{{ campaign.status }}">{{ campaign.get_status_display }}</span>
+            </td>
+            <td class="td-muted">
+              <span style="white-space:nowrap;">{{ campaign.start_at|date:"M j, Y" }}</span>
+              <span style="color:var(--faint);"> → </span>
+              <span style="white-space:nowrap;">{{ campaign.end_at|date:"M j, Y" }}</span>
+            </td>
+            <td class="td-muted">
+              {% with count=campaign.campaign_offers.count %}
+                {{ count }} offer{{ count|pluralize }}
+              {% endwith %}
+            </td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'campaigns:detail' campaign.pk %}" class="btn btn-ghost btn-sm">View</a>
+                {% if campaign.is_editable %}
+                <a href="{% url 'campaigns:edit' campaign.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">◻</div>
+      <h3>No campaigns yet</h3>
+      <p>Create your first campaign to start attaching offers.</p>
+      <a href="{% url 'campaigns:create' %}" class="btn btn-primary">New campaign</a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

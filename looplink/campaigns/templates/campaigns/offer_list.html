@@ -1,0 +1,85 @@
+{% extends "campaigns/base.html" %}
+{% block title %}Offer library — Campaigns{% endblock %}
+{% block nav_offers %}active{% endblock %}
+
+{% block body %}
+<div class="page">
+
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}
+    <li class="message message-{{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="page-header">
+    <div>
+      <h1>Offer library</h1>
+      <p class="sub">Reusable offers that can be attached to any campaign.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{% url 'campaigns:offer_create' %}" class="btn btn-primary">New offer</a>
+    </div>
+  </div>
+
+  <div class="card">
+    {% if offers %}
+    <div class="card-body-tight">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Applies to</th>
+            <th>Key parameters</th>
+            <th>Used in</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for offer in offers %}
+          <tr>
+            <td style="font-weight:500;">{{ offer.name }}</td>
+            <td><span class="chip">{{ offer.get_offer_type_display }}</span></td>
+            <td class="td-muted">{{ offer.applies_to|default:"—" }}</td>
+            <td class="td-muted" style="font-size:12px;">
+              {% if offer.offer_type == "product_percentage_discount" %}
+                {% if offer.discount_value %}{{ offer.discount_value }}% off{% endif %}
+                {% if offer.cap_value %} · cap {{ offer.cap_value }}{% endif %}
+              {% elif offer.offer_type == "cart_fixed_discount" %}
+                {% if offer.discount_value %}{{ offer.discount_value }} off cart{% endif %}
+                {% if offer.min_order_value %} · min {{ offer.min_order_value }}{% endif %}
+              {% elif offer.offer_type == "sticker_earn" %}
+                Earn stickers{% if offer.discount_value %} · {{ offer.discount_value }}/amount{% endif %}
+              {% endif %}
+              {% if offer.usage_limit %} · {{ offer.usage_limit }} uses{% endif %}
+            </td>
+            <td class="td-muted">
+              {% with count=offer.campaign_offers.count %}
+              {{ count }} campaign{{ count|pluralize }}
+              {% endwith %}
+            </td>
+            <td>
+              <div class="row-actions">
+                <a href="{% url 'campaigns:offer_edit' offer.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="empty">
+      <div class="empty-icon">◈</div>
+      <h3>No offers yet</h3>
+      <p>Create your first offer to start attaching it to campaigns.</p>
+      <a href="{% url 'campaigns:offer_create' %}" class="btn btn-primary">New offer</a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

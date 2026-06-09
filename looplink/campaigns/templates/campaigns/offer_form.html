@@ -1,0 +1,217 @@
+{% extends "campaigns/base.html" %}
+{% block title %}{{ title }} — Campaigns{% endblock %}
+{% block nav_offers %}active{% endblock %}
+
+{% block body %}
+<div class="page-sm">
+
+  <div class="breadcrumb">
+    <a href="{% url 'campaigns:offer_list' %}">Offer library</a>
+    <span>›</span>
+    <span>{{ title }}</span>
+  </div>
+
+  {% if messages %}
+  <ul class="messages">
+    {% for message in messages %}
+    <li class="message message-{{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="page-header">
+    <div>
+      <h1>{{ title }}</h1>
+      <p class="sub">Offers are reusable and can be attached to multiple campaigns.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-stack">
+
+          <!-- Offer type -->
+          <div class="field">
+            <label for="{{ form.offer_type.id_for_label }}">Offer type</label>
+            {{ form.offer_type }}
+            {% if form.offer_type.errors %}
+            <span class="error">{{ form.offer_type.errors.0 }}</span>
+            {% endif %}
+            <div id="offer-type-hint" class="offer-fields-hint" style="display:none;"></div>
+          </div>
+
+          <!-- Internal name -->
+          <div class="field">
+            <label for="{{ form.name.id_for_label }}">Internal name</label>
+            {{ form.name }}
+            <span class="help">Used by your team only — not shown to shoppers.</span>
+            {% if form.name.errors %}
+            <span class="error">{{ form.name.errors.0 }}</span>
+            {% endif %}
+          </div>
+
+          <!-- Active toggle -->
+          <div class="field" style="flex-direction:row; align-items:center; gap:10px;">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}" style="font-size:13px; font-weight:500; color:var(--text); cursor:pointer;">Active</label>
+            <span class="help">Inactive offers are still attachable to campaigns but hidden on the public shopper page.</span>
+            {% if form.is_active.errors %}
+            <span class="error">{{ form.is_active.errors.0 }}</span>
+            {% endif %}
+          </div>
+
+          <!-- Applies to -->
+          <div class="field">
+            <label for="{{ form.applies_to.id_for_label }}">
+              Applies to <span style="color:var(--faint);font-weight:400;">(optional)</span>
+            </label>
+            {{ form.applies_to }}
+            <span class="help">Display label shown on the shopper page, e.g. "All footwear" or "New arrivals".</span>
+            {% if form.applies_to.errors %}
+            <span class="error">{{ form.applies_to.errors.0 }}</span>
+            {% endif %}
+          </div>
+
+          <!-- product_percentage_discount fields -->
+          <div id="group-product_percentage_discount" class="field-group">
+            <div class="form-row">
+              <div class="field">
+                <label for="{{ form.discount_value.id_for_label }}">Discount (%)</label>
+                {{ form.discount_value }}
+                {% if form.discount_value.errors %}
+                <span class="error">{{ form.discount_value.errors.0 }}</span>
+                {% endif %}
+              </div>
+              <div class="field">
+                <label for="{{ form.cap_value.id_for_label }}">
+                  Cap value <span style="color:var(--faint);font-weight:400;">(optional)</span>
+                </label>
+                {{ form.cap_value }}
+                <span class="help">Maximum discount amount.</span>
+                {% if form.cap_value.errors %}
+                <span class="error">{{ form.cap_value.errors.0 }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- cart_fixed_discount fields -->
+          <div id="group-cart_fixed_discount" class="field-group">
+            <div class="form-row">
+              <div class="field">
+                <label for="{{ form.discount_value.id_for_label }}">Discount amount</label>
+                {{ form.discount_value }}
+                {% if form.discount_value.errors %}
+                <span class="error">{{ form.discount_value.errors.0 }}</span>
+                {% endif %}
+              </div>
+              <div class="field">
+                <label for="{{ form.min_order_value.id_for_label }}">
+                  Minimum order value <span style="color:var(--faint);font-weight:400;">(optional)</span>
+                </label>
+                {{ form.min_order_value }}
+                {% if form.min_order_value.errors %}
+                <span class="error">{{ form.min_order_value.errors.0 }}</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- sticker_earn fields -->
+          <div id="group-sticker_earn" class="field-group">
+            <div class="field">
+              <label for="{{ form.discount_value.id_for_label }}">Stickers per amount spent</label>
+              {{ form.discount_value }}
+              <span class="help">e.g. 1 sticker per £10 spent.</span>
+              {% if form.discount_value.errors %}
+              <span class="error">{{ form.discount_value.errors.0 }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Shared: usage limit (all types) -->
+          <div id="group-shared" class="field-group">
+            <div class="field">
+              <label for="{{ form.usage_limit.id_for_label }}">Usage limit <span style="color:var(--faint);font-weight:400;">(optional)</span></label>
+              {{ form.usage_limit }}
+              <span class="help">Leave blank for unlimited redemptions.</span>
+              {% if form.usage_limit.errors %}
+              <span class="error">{{ form.usage_limit.errors.0 }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="field">
+            <label for="{{ form.description.id_for_label }}">
+              Description <span style="color:var(--faint);font-weight:400;">(optional)</span>
+            </label>
+            {{ form.description }}
+            <span class="help">Shown to shoppers on the enrollment page.</span>
+            {% if form.description.errors %}
+            <span class="error">{{ form.description.errors.0 }}</span>
+            {% endif %}
+          </div>
+
+          <!-- Footer -->
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary">
+              {% if form.instance.pk %}Save changes{% else %}Create offer{% endif %}
+            </button>
+            <a href="{% url 'campaigns:offer_list' %}" class="btn btn-secondary">Cancel</a>
+          </div>
+
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const select = document.getElementById('{{ form.offer_type.id_for_label }}');
+  const hint   = document.getElementById('offer-type-hint');
+
+  const config = {
+    product_percentage_discount: {
+      groups: ['product_percentage_discount', 'shared'],
+      hint: 'Set a percentage rate. Optionally cap the maximum discount amount.'
+    },
+    cart_fixed_discount: {
+      groups: ['cart_fixed_discount', 'shared'],
+      hint: 'A fixed amount deducted from the cart total, with an optional minimum spend.'
+    },
+    sticker_earn: {
+      groups: ['sticker_earn', 'shared'],
+      hint: 'Shoppers earn stickers based on how much they spend.'
+    },
+  };
+
+  const allGroups = ['product_percentage_discount', 'cart_fixed_discount', 'sticker_earn', 'shared'];
+
+  function update() {
+    const type   = select.value;
+    const active = (config[type] || {}).groups || [];
+
+    allGroups.forEach(function (g) {
+      const el = document.getElementById('group-' + g);
+      if (el) el.classList.toggle('visible', active.includes(g));
+    });
+
+    if (type && config[type]) {
+      hint.textContent = config[type].hint;
+      hint.style.display = 'block';
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+
+  select.addEventListener('change', update);
+  update();
+})();
+</script>
+
+{% endblock %}
